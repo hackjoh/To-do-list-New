@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>進階 Todo List</title>
+
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    #todo-container {
+      max-width: 500px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    input, button {
+      padding: 8px;
+      font-size: 14px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+    }
+
+    button {
+      cursor: pointer;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .time {
+      font-size: 12px;
+      color: #888;
+    }
+
+    .completed .text {
+      text-decoration: line-through;
+      color: #aaa;
+    }
+
+    .expired .text {
+      color: red;
+    }
+
+    .delete-btn {
+      background: none;
+      color: red;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="todo-container">
+  <h1>Todo List</h1>
+
+  <div class="input-group">
+    <input type="text" id="todo-input" placeholder="輸入事項">
+  </div>
+
+  <div class="input-group">
+    <input type="date" id="todo-date">
+    <input type="time" id="todo-time">
+    <button onclick="addTodo()">新增</button>
+  </div>
+
+  <ul id="todo-list"></ul>
+</div>
+
+<script>
+const todoInput = document.getElementById('todo-input');
+const todoDate = document.getElementById('todo-date');
+const todoTime = document.getElementById('todo-time');
+const todoList = document.getElementById('todo-list');
+
+window.onload = function () {
+  const saved = JSON.parse(localStorage.getItem('todos')) || [];
+  saved.forEach(todo => createTodoElement(todo));
+  sortTodos();
+};
+
+function addTodo() {
+  const text = todoInput.value.trim();
+  if (!text) return alert('請輸入內容');
+
+  const todo = {
+    text,
+    date: todoDate.value,
+    time: todoTime.value,
+    completed: false
+  };
+
+  createTodoElement(todo);
+  saveTodos();
+  sortTodos();
+
+  todoInput.value = '';
+  todoDate.value = '';
+  todoTime.value = '';
+}
+
+function createTodoElement(todo) {
+  const li = document.createElement('li');
+
+  const info = document.createElement('div');
+  info.className = 'info';
+
+  const text = document.createElement('span');
+  text.className = 'text';
+  text.textContent = todo.text;
+
+  const time = document.createElement('span');
+  time.className = 'time';
+  time.textContent = `${todo.date || ''} ${todo.time || ''}`;
+
+  info.appendChild(text);
+  info.appendChild(time);
+
+  if (todo.completed) li.classList.add('completed');
+
+  // 判斷是否過期
+  if (todo.date && todo.time) {
+    const now = new Date();
+    const todoDateTime = new Date(`${todo.date}T${todo.time}`);
+    if (todoDateTime < now && !todo.completed) {
+      li.classList.add('expired');
+    }
+  }
+
+  li.addEventListener('click', () => {
+    li.classList.toggle('completed');
+    saveTodos();
+  });
+
+  const delBtn = document.createElement('button');
+  delBtn.textContent = '✕';
+  delBtn.className = 'delete-btn';
+
+  delBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    li.remove();
+    saveTodos();
+  });
+
+  li.appendChild(info);
+  li.appendChild(delBtn);
+  todoList.appendChild(li);
+}
+
+function saveTodos() {
+  const todos = [];
+
+  document.querySelectorAll('#todo-list li').forEach(li => {
+    const text = li.querySelector('.text').textContent;
+    const timeText = li.querySelector('.time').textContent.split(' ');
+
+    todos.push({
+      text,
+      date: timeText[0],
+      time: timeText[1],
+      completed: li.classList.contains('completed')
+    });
+  });
+
+  localStorage.setItem('todos', JSON.stringify(todos));
+}
+
+function sortTodos() {
+  const items = Array.from(todoList.children);
+
+  items.sort((a, b) => {
+    const aTime = a.querySelector('.time').textContent;
+    const bTime = b.querySelector('.time').textContent;
+
+    return new Date(aTime) - new Date(bTime);
+  });
+
+  items.forEach(item => todoList.appendChild(item));
+}
+</script>
+
+</body>
+</html>
